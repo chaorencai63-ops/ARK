@@ -1,0 +1,15 @@
+{
+  "name": "60米竞速俱乐部",
+  "short_name": "60米竞速",
+  "description": "60米线上竞速：提交视频与成绩，分组排名",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1115",
+  "theme_color": "#181c24",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

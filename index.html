@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#181c24">
+<title>60米线上竞速俱乐部</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #0f1115; color: #e8eaed; line-height: 1.6;
+  }
+  header {
+    padding: 32px 20px; text-align: center;
+    background: linear-gradient(135deg, #1a1f2e, #0f1115);
+    border-bottom: 1px solid #2a2f3a;
+  }
+  header h1 { font-size: 26px; letter-spacing: 2px; }
+  header p { margin-top: 8px; color: #9aa0aa; font-size: 14px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px; }
+  section { background: #181c24; border: 1px solid #262b35; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  section h2 { font-size: 18px; margin-bottom: 14px; color: #fff; }
+  .rules { font-size: 14px; color: #b8bec8; }
+  .rules li { margin: 6px 0; list-style: none; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 10px 8px; text-align: center; border-bottom: 1px solid #262b35; }
+  th { color: #9aa0aa; font-weight: 600; }
+  td.name { text-align: left; }
+  td.video a { color: #4ea1ff; text-decoration: none; }
+  .rank-1 { color: #ffd54a; font-weight: 700; }
+  .rank-2 { color: #cfd6e0; font-weight: 700; }
+  .rank-3 { color: #e0a06a; font-weight: 700; }
+  form label { display: block; font-size: 13px; color: #b8bec8; margin: 12px 0 6px; }
+  form input, form select {
+    width: 100%; padding: 10px; background: #0f1115; border: 1px solid #2a2f3a;
+    border-radius: 8px; color: #e8eaed; font-size: 14px;
+  }
+  form button {
+    margin-top: 18px; width: 100%; padding: 12px; border: none; border-radius: 8px;
+    background: #4ea1ff; color: #fff; font-size: 15px; cursor: pointer;
+  }
+  form button:hover { background: #3d8fe8; }
+  .hint { font-size: 12px; color: #7a808a; margin-top: 8px; }
+  footer { text-align: center; color: #6a707a; font-size: 12px; padding: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>60米线上竞速俱乐部</h1>
+  <p>提交跑步视频与成绩 · 按 60 米成绩实时排名</p>
+</header>
+
+<div class="wrap">
+  <section>
+    <h2>比赛规则</h2>
+    <ul class="rules">
+      <li>1. 项目仅限男子/女子 60 米直线短跑。</li>
+      <li>2. 提交成绩需附完整起跑至冲线视频，保留原始画面。</li>
+      <li>3. 成绩为电计时；排名按 60 米用时由快到慢。</li>
+      <li>4. 同一人多次提交取最快一次有效成绩。</li>
+      <li>5. 如发现视频剪辑、替跑等违规，成绩取消并移出榜单。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>排行榜</h2>
+    <table id="board">
+      <thead>
+        <tr>
+          <th>名次</th><th>姓名</th><th>组别</th><th>60米成绩</th><th>视频</th><th>提交日期</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>提交成绩</h2>
+    <form id="entryForm">
+      <label>姓名 / 昵称</label>
+      <input type="text" id="name" required placeholder="例如：小林">
+
+      <label>组别</label>
+      <select id="group">
+        <option value="男子">男子</option>
+        <option value="女子">女子</option>
+      </select>
+
+      <label>60 米成绩（秒，保留两位小数）</label>
+      <input type="number" step="0.01" min="0" id="time" required placeholder="例如：7.35">
+
+      <label>视频链接（抖音/YouTube 等公开链接）</label>
+      <input type="url" id="video" required placeholder="https://...">
+
+      <label>提交日期</label>
+      <input type="date" id="date" required>
+
+      <button type="submit">提交并更新榜单</button>
+      <p class="hint">静态演示版：成绩保存在当前手机/浏览器本地，刷新后需重新录入；榜单按组别、成绩自动排序。</p>
+    </form>
+  </section>
+</div>
+
+<footer>60米线上竞速俱乐部 · 线上同场竞技</footer>
+
+<script>
+const tbody = document.getElementById("rows");
+const STORE_KEY = "sprint60_records";
+
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+  catch { return []; }
+}
+function saveStore(records) {
+  localStorage.setItem(STORE_KEY, JSON.stringify(records));
+}
+
+function render(records) {
+  const groups = ["男子", "女子"];
+  tbody.innerHTML = "";
+  groups.forEach(g => {
+    const list = records.filter(r => r.group_type === g).sort((a, b) => a.time - b.time);
+    list.forEach((r, i) => {
+      const tr = document.createElement("tr");
+      const rankClass = i === 0 ? "rank-1" : i === 1 ? "rank-2" : i === 2 ? "rank-3" : "";
+      tr.innerHTML =
+        `<td class="${rankClass}">${i + 1}</td>` +
+        `<td class="name">${escape(r.name)}</td>` +
+        `<td>${r.group_type}</td>` +
+        `<td>${Number(r.time).toFixed(2)}″</td>` +
+        `<td class="video"><a href="${escape(r.video_url)}" target="_blank" rel="noopener">查看视频</a></td>` +
+        `<td>${escape(r.run_date)}</td>`;
+      tbody.appendChild(tr);
+    });
+  });
+}
+
+function escape(s) {
+  return String(s).replace(/[&<>'"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+
+document.getElementById("entryForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = document.getElementById("name").value.trim();
+  const group_type = document.getElementById("group").value;
+  const time = parseFloat(document.getElementById("time").value);
+  const video_url = document.getElementById("video").value.trim();
+  const run_date = document.getElementById("date").value;
+
+  let records = loadStore();
+  const exist = records.find(r => r.name === name && r.group_type === group_type);
+  if (exist) {
+    if (time < exist.time) { exist.time = time; exist.video_url = video_url; exist.run_date = run_date; }
+  } else {
+    records.push({ name, group_type, time, video_url, run_date });
+  }
+  saveStore(records);
+  render(records);
+  alert("成绩已提交（静态演示版，仅保存在本机浏览器）");
+  document.getElementById("entryForm").reset();
+});
+
+render(loadStore());
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
